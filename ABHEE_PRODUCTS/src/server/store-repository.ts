@@ -125,11 +125,18 @@ export const storeRepository = {
   },
 
   async getAdminPasswordHash(): Promise<string | null> {
-    const store = ensureLocalStore();
-    return store.adminPasswordHash;
+    // Serverless (Vercel) and Supabase deployments have no writable local disk; never touch it there.
+    if (process.env.VERCEL || isSupabaseConfigured()) return null;
+    try {
+      return ensureLocalStore().adminPasswordHash;
+    } catch (err) {
+      console.error('getAdminPasswordHash failed:', err);
+      return null;
+    }
   },
 
   async setAdminPasswordHash(hash: string): Promise<boolean> {
+    if (process.env.VERCEL) return false;
     const store = ensureLocalStore();
     if (store.adminPasswordHash) {
       return false; // Already claimed; lock one-time bootstrap
