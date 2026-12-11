@@ -1,7 +1,7 @@
 # ABHEE PRODUCTS: online spice store
 
 The storefront is a React app. The server is an Express API that runs as a Vercel serverless function. Data is stored in a Supabase Postgres database.
-
+  
 - **Shop:** `/`
 - **Admin panel:** `/control-panel` (`/admin` redirects there)
 
