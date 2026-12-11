@@ -1,0 +1,6 @@
+{
+  "name": "ABHEE PRODUCTS — Authentic Sri Lankan Spices",
+  "description": "Shop authentic Sri Lankan spices, roasted curry powders, chilli powders, turmeric, and whole Ceylon spices from ABHEE PRODUCTS with direct WhatsApp ordering.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

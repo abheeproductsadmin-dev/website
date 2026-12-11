@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+@theme {
+  --color-abhee-yellow: #FFE52A;
+  --color-abhee-red: #CF0F0F;
+  --color-abhee-orange: #F99A16;
+  --color-abhee-cream: #FDF9F0;
+  --color-abhee-ink: #181210;
+  --font-display: "Bebas Neue", "Poppins", sans-serif;
+  --font-heading: "Poppins", "Noto Sans Sinhala", sans-serif;
+  --font-editorial: "Playfair Display", Georgia, serif;
+  --font-body: "Manrope", "Noto Sans Sinhala", sans-serif;
+  --font-sinhala: "Noto Sans Sinhala", "Manrope", sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body);
+    scroll-behavior: smooth;
+    color: #181210;
+    background-color: #ffffff;
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-heading {
+  font-family: var(--font-heading);
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+}
+
+.font-sinhala {
+  font-family: var(--font-sinhala);
+}
+
+/* Signature Zoff-inspired crisp drop-extrusion headlines tailored to ABHEE palette */
+.abhee-hero-shadow {
+  text-shadow: 0 5px 0 #7E0909, 0 10px 24px rgba(24, 18, 16, 0.22);
+}
+
+.abhee-pop-heading {
+  color: #F99A16;
+  text-shadow: 0 3px 0 #8A1E08;
+}
+
+.abhee-pop-heading-white {
+  color: #FFFFFF;
+  text-shadow: 0 3px 0 #181210;
+}
+
+.abhee-btn-shadow {
+  box-shadow: 0 4px 0 #181210;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1), background-color 180ms ease;
+}
+
+.abhee-btn-shadow:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #181210;
+}
+
+.abhee-btn-shadow:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #181210;
+}
+
+@keyframes abhee-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-abhee-marquee {
+  display: flex;
+  width: max-content;
+  animation: abhee-marquee 30s linear infinite;
+}
+
+.animate-abhee-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-abhee-marquee {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Hide scrollbars cleanly for horizontal carousels */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
