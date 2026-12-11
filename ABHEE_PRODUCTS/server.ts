@@ -716,4 +716,9 @@ async function startServer() {
   });
 }
 
-startServer();
+// On Vercel the static files are served by the CDN and this app runs as a serverless function (api/index.js).
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+export default app;
