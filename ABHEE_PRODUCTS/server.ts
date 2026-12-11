@@ -10,7 +10,7 @@ import { validateCheckoutInput } from './src/lib/whatsapp.ts';
 dotenv.config();
 
 const app = express();
-app.set('trust proxy', process.env.TRUST_PROXY === 'true' ? 1 : false);
+app.set('trust proxy', process.env.TRUST_PROXY === 'true' || process.env.VERCEL ? 1 : false);
 const PORT = Number(process.env.PORT || 3000);
 const SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || (process.env.NODE_ENV === 'production' ? '' : crypto.randomBytes(32).toString('hex'));
 if (process.env.NODE_ENV === 'production' && SESSION_SECRET.length < 32) {
@@ -280,7 +280,12 @@ app.post('/api/contact', rateLimit(15, 60_000), async (req, res) => {
 
 app.get('/api/admin/auth/status', async (_req, res) => {
   const hasEnvPasscode = Boolean(process.env.ADMIN_PASSCODE?.trim());
-  const claimedHash = await storeRepository.getAdminPasswordHash();
+  let claimedHash: string | null = null;
+  try {
+    claimedHash = await storeRepository.getAdminPasswordHash();
+  } catch (err) {
+    console.error('admin status hash lookup failed:', err);
+  }
   res.json({
     supabaseEnabled: isSupabaseConfigured(),
     // Never allow an anonymous visitor to claim the first production admin account.
@@ -315,68 +320,86 @@ app.post('/api/admin/auth/setup', rateLimit(10, 60_000), async (req, res) => {
 });
 
 app.post('/api/admin/auth/login', rateLimit(15, 60_000), async (req, res) => {
-  const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
-  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  try {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
-  if (!password) {
-    res.status(400).json({ error: 'Password is required.' });
-    return;
-  }
-
-  // 1. Supabase Auth when configured and email provided
-  const sb = getSupabaseAdmin();
-  if (sb && email && process.env.SUPABASE_ANON_KEY) {
-    try {
-      const { createClient } = await import('@supabase/supabase-js');
-      const authClient = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      });
-      const { data, error } = await authClient.auth.signInWithPassword({ email, password });
-      if (!error && data.session && data.user) {
-        const { data: profile } = await sb
-          .from('profiles')
-          .select('role')
-          .eq('id', data.user.id)
-          .maybeSingle();
-        if (profile?.role === 'admin') {
-          res.json({ token: data.session.access_token, adminEmail: data.user.email });
-          return;
-        }
-        res.status(403).json({ error: 'This account does not have admin permissions.' });
-        return;
-      }
-    } catch (err) {
-      console.error('Supabase admin sign-in error:', err);
-    }
-  }
-
-  // 2. Environment ADMIN_PASSCODE override
-  const envPasscode = process.env.ADMIN_PASSCODE?.trim();
-  if (envPasscode) {
-    const a = Buffer.from(password);
-    const b = Buffer.from(envPasscode);
-    if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
-      const token = createSignedToken({ sub: email || 'admin', role: 'admin' });
-      res.json({ token, adminEmail: email || 'Store Admin' });
+    if (!password) {
+      res.status(400).json({ error: 'Password is required.' });
       return;
     }
-    res.status(401).json({ error: 'Invalid admin credentials.' });
-    return;
-  }
 
-  // 3. First-run claimed scrypt hash
-  const claimedHash = await storeRepository.getAdminPasswordHash();
-  if (!claimedHash) {
-    res.status(409).json({ error: 'Admin password has not been set up yet.' });
-    return;
-  }
-  if (!verifyPasswordHash(password, claimedHash)) {
-    res.status(401).json({ error: 'Invalid admin password.' });
-    return;
-  }
+    const envPasscode = process.env.ADMIN_PASSCODE?.trim();
+    const anonKey = (process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
+    let supabaseMessage = '';
 
-  const token = createSignedToken({ sub: email || 'admin-owner', role: 'admin' });
-  res.json({ token, adminEmail: email || 'Admin Owner' });
+    // 1. Supabase Auth when configured and email provided
+    const sb = getSupabaseAdmin();
+    if (sb && email) {
+      if (!anonKey) {
+        supabaseMessage = 'SUPABASE_ANON_KEY is missing on the server, so email sign-in cannot work.';
+      } else {
+        try {
+          const { createClient } = await import('@supabase/supabase-js');
+          const authClient = createClient(process.env.SUPABASE_URL!.trim(), anonKey, {
+            auth: { persistSession: false, autoRefreshToken: false },
+          });
+          const { data, error } = await authClient.auth.signInWithPassword({ email, password });
+          if (!error && data.session && data.user) {
+            const { data: profile } = await sb
+              .from('profiles')
+              .select('role')
+              .eq('id', data.user.id)
+              .maybeSingle();
+            if (profile?.role === 'admin') {
+              res.json({ token: data.session.access_token, adminEmail: data.user.email });
+              return;
+            }
+            res.status(403).json({ error: 'Signed in, but this user has no admin row in the profiles table (role must be admin).' });
+            return;
+          }
+          supabaseMessage = error?.message || 'Supabase sign-in failed.';
+        } catch (err) {
+          console.error('Supabase admin sign-in error:', err);
+          supabaseMessage = 'Supabase sign-in error. Check SUPABASE_URL and keys.';
+        }
+      }
+    }
+
+    // 2. Environment ADMIN_PASSCODE (works with or without email)
+    if (envPasscode) {
+      const a = Buffer.from(password);
+      const b = Buffer.from(envPasscode);
+      if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+        const token = createSignedToken({ sub: email || 'admin', role: 'admin' });
+        res.json({ token, adminEmail: email || 'Store Admin' });
+        return;
+      }
+      res.status(401).json({ error: supabaseMessage || 'Invalid admin credentials.' });
+      return;
+    }
+
+    if (supabaseMessage) {
+      res.status(401).json({ error: supabaseMessage });
+      return;
+    }
+
+    // 3. First-run claimed scrypt hash (local dev only)
+    const claimedHash = await storeRepository.getAdminPasswordHash();
+    if (!claimedHash) {
+      res.status(409).json({ error: 'No admin login is configured. Set ADMIN_PASSCODE, or sign in with a Supabase admin email.' });
+      return;
+    }
+    if (!verifyPasswordHash(password, claimedHash)) {
+      res.status(401).json({ error: 'Invalid admin password.' });
+      return;
+    }
+    const token = createSignedToken({ sub: email || 'admin-owner', role: 'admin' });
+    res.json({ token, adminEmail: email || 'Admin Owner' });
+  } catch (err) {
+    console.error('POST /api/admin/auth/login failed:', err);
+    res.status(500).json({ error: 'Login failed on the server. Check Vercel function logs.' });
+  }
 });
 
 // ==========================================
@@ -640,6 +663,10 @@ app.post('/api/admin/upload', rateLimit(30, 60_000), requireAdmin, async (req, r
     }
   }
 
+  if (process.env.VERCEL) {
+    res.status(500).json({ error: 'Image upload failed: create a public Supabase Storage bucket named "product-images".' });
+    return;
+  }
   if (!fs.existsSync(UPLOADS_DIR)) {
     fs.mkdirSync(UPLOADS_DIR, { recursive: true });
   }
@@ -686,6 +713,11 @@ app.use('/uploads', express.static(UPLOADS_DIR));
 // ==========================================
 // VITE DEV MIDDLEWARE OR PRODUCTION DIST
 // ==========================================
+
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  console.error('Unhandled server error:', err);
+  if (!res.headersSent) res.status(500).json({ error: 'Internal server error.' });
+});
 
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production' && fs.existsSync(path.resolve(process.cwd(), 'dist', 'index.html'));
