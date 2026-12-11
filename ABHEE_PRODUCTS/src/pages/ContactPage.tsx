@@ -100,7 +100,7 @@ export function ContactPage() {
                 <div>
                   <div className="font-heading text-xs font-bold uppercase tracking-wider text-[#6B5B53]">Email</div>
                   <div className="font-heading text-sm font-bold text-[#181210]">
-                    {settings?.email || 'hello@abheeproducts.lk'}
+                    {settings?.email || 'abheeproducts@gmail.com'}
                   </div>
                 </div>
               </div>

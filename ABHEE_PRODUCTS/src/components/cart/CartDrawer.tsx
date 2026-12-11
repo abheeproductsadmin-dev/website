@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Minus, Plus, ShoppingBag, Trash2, X, ArrowRight } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
-import { formatLkr } from '../../lib/whatsapp';
+import { deliveryQuote, formatLkr } from '../../lib/whatsapp';
 import { SafeImage } from '../ui/SafeImage';
 
 export function CartDrawer() {
@@ -168,9 +168,7 @@ export function CartDrawer() {
                 </div>
                 <p className="text-xs text-[#6B5B53] mb-4">
                   Delivery:{' '}
-                  {settings && settings.deliveryChargeLkr > 0
-                    ? formatLkr(settings.deliveryChargeLkr)
-                    : settings?.deliveryNote || 'To be confirmed via WhatsApp'}{' '}
+                  {deliveryQuote(settings, cartSubtotal, 'To be confirmed via WhatsApp').label}{' '}
                   · Cash on Delivery
                 </p>
                 <div className="flex flex-col gap-2.5">

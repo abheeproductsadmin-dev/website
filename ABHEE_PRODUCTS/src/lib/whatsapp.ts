@@ -74,6 +74,8 @@ export interface WhatsAppOrderPayload {
   subtotalLkr: number;
   deliveryChargeLkr: number;
   deliveryNote?: string;
+  /** Order qualified for free delivery (subtotal reached the free-delivery threshold). */
+  freeDelivery?: boolean;
   paymentMethod?: string;
 }
 
@@ -86,13 +88,14 @@ export function buildWhatsAppOrderMessage(payload: WhatsAppOrderPayload): string
     )
     .join('\n\n');
 
-  const deliveryLine =
-    payload.deliveryChargeLkr > 0
+  const deliveryLine = payload.freeDelivery
+    ? 'Free'
+    : payload.deliveryChargeLkr > 0
       ? formatLkr(payload.deliveryChargeLkr)
       : payload.deliveryNote?.trim() || 'To be confirmed';
 
   const totalLine =
-    payload.deliveryChargeLkr > 0
+    payload.freeDelivery || payload.deliveryChargeLkr > 0
       ? formatLkr(payload.subtotalLkr + payload.deliveryChargeLkr)
       : `${formatLkr(payload.subtotalLkr)} + delivery`;
 
@@ -196,4 +199,25 @@ export function calculateAuthoritativeTotals(
 export function formatOrderNumber(sequenceNumber: number): string {
   const n = Math.max(1, Math.floor(sequenceNumber));
   return `ABH-${String(n).padStart(5, '0')}`;
+}
+
+/**
+ * What to show for delivery on the cart, checkout and order pages.
+ * Mirrors the server: free when the subtotal reaches the free-delivery threshold.
+ */
+export function deliveryQuote(
+  settings: { deliveryChargeLkr: number; freeDeliveryThresholdLkr?: number | null; deliveryNote?: string } | null | undefined,
+  subtotalLkr: number,
+  fallbackNote = 'To be confirmed'
+): { feeLkr: number; free: boolean; label: string; total: string } {
+  const threshold = settings?.freeDeliveryThresholdLkr ?? null;
+  const free = threshold != null && threshold > 0 && subtotalLkr >= threshold;
+  const fee = free ? 0 : Math.max(0, Number(settings?.deliveryChargeLkr) || 0);
+  const known = free || fee > 0;
+  return {
+    feeLkr: fee,
+    free,
+    label: free ? 'Free' : fee > 0 ? formatLkr(fee) : settings?.deliveryNote || fallbackNote,
+    total: known ? formatLkr(subtotalLkr + fee) : `${formatLkr(subtotalLkr)} + delivery`,
+  };
 }

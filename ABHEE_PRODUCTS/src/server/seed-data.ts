@@ -16,9 +16,10 @@ export const INITIAL_SETTINGS: SiteSettings = {
   logoUrl: ASSETS.logo,
   whatsappNumber: '94770062303',
   phoneNumber: '077 006 2303',
-  email: 'hello@abheeproducts.lk',
+  email: 'abheeproducts@gmail.com',
   businessAddress: 'No.72, Sri Rathanapala Mawatha, Waliweriya, Matara.',
   deliveryChargeLkr: 0,
+  freeDeliveryThresholdLkr: null,
   deliveryNote: 'To be confirmed',
   announcementBar:
     'FRESHLY GROUND SRI LANKAN SPICES · ORDER DIRECT VIA WHATSAPP · ISLANDWIDE COURIER DELIVERY · CASH ON DELIVERY AVAILABLE',
@@ -33,6 +34,7 @@ export const INITIAL_SETTINGS: SiteSettings = {
   socialTiktok: 'https://tiktok.com',
   aboutStory:
     'This is an editable brand story placeholder for ABHEE PRODUCTS. Update this section in the Admin Dashboard with your founding journey, sourcing regions, and preparation craft once ready.',
+  ordersEnabled: true,
   updatedAt: '2026-12-11T00:00:00.000Z',
 };
 

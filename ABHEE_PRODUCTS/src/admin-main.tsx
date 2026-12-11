@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import AdminApp from './AdminApp';
+import AdminApp from './admin/AdminApp';
 import './index.css';
 
 const root = document.getElementById('root');

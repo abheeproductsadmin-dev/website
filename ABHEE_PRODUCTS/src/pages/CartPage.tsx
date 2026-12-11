@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { formatLkr } from '../lib/whatsapp';
+import { deliveryQuote, formatLkr } from '../lib/whatsapp';
 import { SafeImage } from '../components/ui/SafeImage';
 
 export function CartPage() {
@@ -130,9 +130,7 @@ export function CartPage() {
                 <div className="flex items-center justify-between">
                   <dt className="text-[#574942]">Delivery</dt>
                   <dd className="font-heading font-semibold text-[#181210]">
-                    {settings && settings.deliveryChargeLkr > 0
-                      ? formatLkr(settings.deliveryChargeLkr)
-                      : settings?.deliveryNote || 'To be confirmed'}
+                    {deliveryQuote(settings, cartSubtotal).label}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between">
@@ -142,9 +140,7 @@ export function CartPage() {
                 <div className="pt-3 border-t border-[#181210]/10 flex items-center justify-between text-base">
                   <dt className="font-heading font-extrabold text-[#181210]">Estimated Total</dt>
                   <dd className="font-heading text-xl font-black text-[#CF0F0F] tabular-nums">
-                    {settings && settings.deliveryChargeLkr > 0
-                      ? formatLkr(cartSubtotal + settings.deliveryChargeLkr)
-                      : `${formatLkr(cartSubtotal)} + delivery`}
+                    {deliveryQuote(settings, cartSubtotal).total}
                   </dd>
                 </div>
               </dl>

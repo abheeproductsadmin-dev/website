@@ -5,7 +5,7 @@ import { useStore } from '../context/StoreContext';
 export function PrivacyPage() {
   const { settings } = useStore();
   const brand = settings?.brandName || 'ABHEE PRODUCTS';
-  const email = settings?.email || 'hello@abheeproducts.lk';
+  const email = settings?.email || 'abheeproducts@gmail.com';
   const phone = settings?.phoneNumber || '077 006 2303';
 
   return (

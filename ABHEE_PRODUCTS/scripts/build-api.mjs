@@ -7,7 +7,7 @@ await build({
   format: 'esm',
   outfile: 'api/index.js',
   // vite is only used for local dev; keep it out of the serverless bundle
-  external: ['vite'],
+  external: ['vite', 'pg-native'],
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
   logLevel: 'info',
 });

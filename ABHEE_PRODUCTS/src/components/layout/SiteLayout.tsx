@@ -16,6 +16,7 @@ import { useStore } from '../../context/StoreContext';
 import { buildWhatsAppUrl, formatLkr } from '../../lib/whatsapp';
 import { CartDrawer } from '../cart/CartDrawer';
 import { SafeImage } from '../ui/SafeImage';
+import { useScrollReveal } from '../../lib/useScrollReveal';
 
 export function SiteLayout({ children }: { children: React.ReactNode }) {
   const {
@@ -37,12 +38,25 @@ export function SiteLayout({ children }: { children: React.ReactNode }) {
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [headerHidden, setHeaderHidden] = useState(false);
   const megaTimerRef = useRef<number | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
+
+  useScrollReveal(mainRef, location.pathname);
 
   const isHome = location.pathname === '/';
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 24);
+      // Tuck the header away while reading down the page, bring it back on any scroll up.
+      if (Math.abs(y - lastY) > 6) {
+        setHeaderHidden(y > lastY && y > 320);
+        lastY = y;
+      }
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -106,7 +120,9 @@ export function SiteLayout({ children }: { children: React.ReactNode }) {
 
       {/* 2. Sticky Header with Clean 3-Zone Contract & Mega Menu */}
       <header
-        className={`sticky top-0 z-40 transition-all duration-300 ${
+        className={`sticky top-0 z-40 transition-all duration-300 motion-reduce:transition-none ${
+          headerHidden && !megaOpen && !mobileMenuOpen && !searchOpen ? '-translate-y-full' : 'translate-y-0'
+        } ${
           scrolled || !isHome || megaOpen
             ? 'bg-white/97 backdrop-blur-md shadow-[0_4px_20px_rgba(24,18,16,0.06)] border-b border-[#181210]/8'
             : 'bg-[#FFFDF7]/95 backdrop-blur-sm border-b border-[#181210]/6'
@@ -360,7 +376,11 @@ export function SiteLayout({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1">{children}</main>
+      <main ref={mainRef} className="flex-1">
+        <div key={location.pathname} className="abhee-page-enter">
+          {children}
+        </div>
+      </main>
 
       {/* Premium Editorial Footer */}
       <footer className="bg-[#181210] text-white pt-16 pb-10 mt-16">
@@ -454,7 +474,7 @@ export function SiteLayout({ children }: { children: React.ReactNode }) {
               </h3>
               <ul className="space-y-2.5 text-sm text-white/80">
                 <li>Phone: {settings?.phoneNumber || '077 006 2303'}</li>
-                <li>Email: {settings?.email || 'hello@abheeproducts.lk'}</li>
+                <li>Email: {settings?.email || 'abheeproducts@gmail.com'}</li>
                 <li className="text-white/65 leading-relaxed">
                   {settings?.businessAddress || 'No.72, Sri Rathanapala Mawatha, Waliweriya, Matara.'}
                 </li>

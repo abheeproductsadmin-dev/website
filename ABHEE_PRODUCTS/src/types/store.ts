@@ -120,6 +120,7 @@ export interface Order {
   clientRequestId?: string;
   customerName: string;
   customerPhone: string;
+  customerEmail?: string;
   deliveryAddress: string;
   city: string;
   district: string;
@@ -134,6 +135,7 @@ export interface Order {
   whatsappMessage: string;
   whatsappUrl: string;
   whatsappOpenedAt: string | null;
+  internalNotes?: string;
   createdAt: string;
   updatedAt: string;
   items: OrderItem[];
@@ -149,6 +151,8 @@ export interface SiteSettings {
   email: string;
   businessAddress: string;
   deliveryChargeLkr: number;
+  /** Orders with a subtotal at or above this get free delivery. null = no free delivery. */
+  freeDeliveryThresholdLkr: number | null;
   deliveryNote: string;
   announcementBar: string;
   heroHeadline: string;
@@ -159,6 +163,8 @@ export interface SiteSettings {
   socialInstagram: string;
   socialTiktok: string;
   aboutStory: string;
+  /** When false the checkout is paused (e.g. holidays) and customers are sent to WhatsApp. */
+  ordersEnabled: boolean;
   updatedAt: string;
 }
 
@@ -171,21 +177,11 @@ export interface ContactInquiry {
   createdAt: string;
 }
 
-export interface DashboardMetrics {
-  totalOrders: number;
-  pendingOrders: number;
-  confirmedOrders: number;
-  processingOrders: number;
-  completedOrders: number;
-  totalSalesLkr: number;
-  totalProducts: number;
-  lowStockProducts: number;
-  storageMode: 'supabase' | 'local';
-}
 
 export interface CheckoutFormInput {
   customerName: string;
   customerPhone: string;
+  customerEmail?: string;
   deliveryAddress: string;
   city: string;
   district: string;

@@ -314,7 +314,7 @@ export function HomePage() {
                 </div>
 
                 {/* Compact Floating Order Note */}
-                <div className="hidden sm:flex items-center gap-3 absolute -bottom-5 -left-4 bg-white text-[#181210] px-4 py-3 rounded-2xl border-2 border-[#181210] shadow-[4px_4px_0px_#181210]">
+                <div className="animate-abhee-float hidden sm:flex items-center gap-3 absolute -bottom-5 -left-4 bg-white text-[#181210] px-4 py-3 rounded-2xl border-2 border-[#181210] shadow-[4px_4px_0px_#181210]">
                   <div className="w-10 h-10 rounded-xl bg-[#FFE52A] flex items-center justify-center shrink-0">
                     <MessageCircle className="w-5 h-5 text-[#CF0F0F]" />
                   </div>
@@ -383,7 +383,7 @@ export function HomePage() {
                 key={cat.id}
                 to={`/category/${cat.slug}`}
                 data-cursor="media"
-                className="group flex flex-col rounded-2xl overflow-hidden border-2 bg-white transition-all duration-300 ease-out hover:-translate-y-1.5"
+                className="group flex flex-col rounded-2xl overflow-hidden border-2 bg-white transition-all duration-300 ease-out hover:-translate-y-1.5 hover:-rotate-1 focus-visible:-translate-y-1.5"
                 style={{
                   borderColor: cat.accentColor || '#181210',
                   boxShadow: `0 5px 0 ${cat.accentColor || '#181210'}`,
@@ -583,7 +583,7 @@ export function HomePage() {
                 data-cursor="media"
                 className={`group block ${dish.offset ? 'lg:mt-8' : ''}`}
               >
-                <div className="rounded-2xl overflow-hidden border-[3px] border-white shadow-[5px_6px_0px_#181210] aspect-[4/4.6] bg-[#F99A16]">
+                <div className="rounded-2xl overflow-hidden border-[3px] border-white shadow-[5px_6px_0px_#181210] aspect-[4/4.6] bg-[#F99A16] transition-[translate,rotate,box-shadow] duration-300 ease-out group-hover:-translate-y-1.5 group-hover:rotate-[-1.5deg] group-hover:shadow-[7px_9px_0px_#181210] motion-reduce:transition-none">
                   <SafeImage
                     src={dish.image}
                     alt={dish.name}

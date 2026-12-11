@@ -6,6 +6,8 @@
   --color-abhee-orange: #F99A16;
   --color-abhee-cream: #FDF9F0;
   --color-abhee-ink: #181210;
+  --color-abhee-muted: #574942;
+  --color-abhee-line: #E9E2D6;
   --font-display: "Bebas Neue", "Poppins", sans-serif;
   --font-heading: "Poppins", "Noto Sans Sinhala", sans-serif;
   --font-editorial: "Playfair Display", Georgia, serif;
@@ -97,6 +99,60 @@
   }
   html {
     scroll-behavior: auto;
+  }
+}
+
+/* ---------- Motion: scroll reveals, floats and header (all skipped under reduced motion) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .abhee-reveal {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+    transition:
+      opacity 650ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+      transform 750ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+    will-change: opacity, transform;
+  }
+
+  /* Tiles and cards land like a sticker: rise, settle from a slight tilt and scale. */
+  .abhee-reveal.abhee-reveal-pop {
+    transform: translate3d(0, 36px, 0) scale(0.94) rotate(-1.5deg);
+    transition:
+      opacity 600ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+      transform 750ms cubic-bezier(0.34, 1.4, 0.64, 1) var(--reveal-delay, 0ms);
+  }
+
+  .abhee-reveal.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  @keyframes abhee-float {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    50% { transform: translate3d(0, -8px, 0) rotate(-1deg); }
+  }
+
+  .animate-abhee-float {
+    animation: abhee-float 5s ease-in-out infinite;
+  }
+
+  @keyframes abhee-wiggle {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-8deg); }
+    75% { transform: rotate(8deg); }
+  }
+
+  .abhee-wiggle-on-hover:hover .abhee-wiggle-target,
+  .abhee-wiggle-on-hover:focus-visible .abhee-wiggle-target {
+    animation: abhee-wiggle 450ms ease-in-out;
+  }
+
+  @keyframes abhee-page-in {
+    from { opacity: 0; transform: translate3d(0, 14px, 0); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .abhee-page-enter {
+    animation: abhee-page-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 

@@ -81,6 +81,39 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     void refreshStore();
   }, [refreshStore]);
 
+  // Keep a cart restored from localStorage in sync with the live catalogue: refresh prices and
+  // stock limits, and drop variants that were deleted or disabled since the cart was saved.
+  useEffect(() => {
+    if (products.length === 0) return;
+    const variantIndex = new Map<string, { product: Product; variant: ProductVariant }>();
+    for (const product of products) {
+      for (const variant of product.variants) variantIndex.set(variant.id, { product, variant });
+    }
+    setCart((prev) => {
+      let changed = false;
+      const next: CartItem[] = [];
+      for (const item of prev) {
+        const match = variantIndex.get(item.variantId);
+        if (!match || !match.product.isAvailable || !match.variant.isAvailable || match.variant.stockQuantity <= 0) {
+          changed = true;
+          continue;
+        }
+        const quantity = Math.min(item.quantity, match.variant.stockQuantity);
+        if (
+          quantity !== item.quantity ||
+          item.unitPriceLkr !== match.variant.priceLkr ||
+          item.maxStock !== match.variant.stockQuantity
+        ) {
+          changed = true;
+          next.push({ ...item, quantity, unitPriceLkr: match.variant.priceLkr, maxStock: match.variant.stockQuantity });
+        } else {
+          next.push(item);
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [products]);
+
   useEffect(() => {
     try {
       localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));

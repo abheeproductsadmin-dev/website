@@ -13,6 +13,7 @@ import {
 import { useStore } from '../context/StoreContext';
 import {
   SRI_LANKA_DISTRICTS,
+  deliveryQuote,
   formatLkr,
   validateCheckoutInput,
 } from '../lib/whatsapp';
@@ -44,7 +45,7 @@ export function CheckoutPage() {
     []
   );
 
-  const deliveryFee = settings?.deliveryChargeLkr ?? 0;
+  const delivery = deliveryQuote(settings, cartSubtotal);
 
   const updateField = <K extends keyof CheckoutFormInput>(key: K, value: CheckoutFormInput[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -155,7 +156,16 @@ export function CheckoutPage() {
                     href={savedOrder.whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => setWhatsappClicked(true)}
+                    onClick={() => {
+                      setWhatsappClicked(true);
+                      // Lets the shop see which customers actually opened WhatsApp.
+                      void fetch(`/api/orders/${savedOrder.id}/whatsapp-opened`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ orderNumber: savedOrder.orderNumber }),
+                        keepalive: true,
+                      }).catch(() => undefined);
+                    }}
                     className="w-full py-4 px-6 rounded-xl bg-[#15803D] text-white font-heading text-sm sm:text-base font-extrabold abhee-btn-shadow flex items-center justify-center gap-2.5 hover:bg-[#166534]"
                   >
                     <MessageCircle className="w-5 h-5" />
@@ -220,7 +230,7 @@ export function CheckoutPage() {
                 <div className="mt-3 pt-2.5 border-t border-[#181210]/10 flex justify-between font-heading font-black text-[#CF0F0F]">
                   <span>Total ({savedOrder.paymentMethod})</span>
                   <span className="tabular-nums">
-                    {savedOrder.deliveryChargeLkr > 0
+                    {savedOrder.deliveryChargeLkr > 0 || deliveryQuote(settings, savedOrder.subtotalLkr).free
                       ? formatLkr(savedOrder.totalLkr)
                       : `${formatLkr(savedOrder.subtotalLkr)} + delivery`}
                   </span>
@@ -503,7 +513,7 @@ export function CheckoutPage() {
               <div className="flex justify-between">
                 <dt className="text-[#574942]">Delivery</dt>
                 <dd className="font-heading font-semibold">
-                  {deliveryFee > 0 ? formatLkr(deliveryFee) : settings?.deliveryNote || 'To be confirmed'}
+                  {delivery.label}
                 </dd>
               </div>
               <div className="flex justify-between">
@@ -513,9 +523,7 @@ export function CheckoutPage() {
               <div className="pt-3 border-t border-[#181210]/10 flex justify-between items-baseline">
                 <dt className="font-heading font-extrabold text-[#181210]">Total</dt>
                 <dd className="font-heading text-xl font-black text-[#CF0F0F] tabular-nums">
-                  {deliveryFee > 0
-                    ? formatLkr(cartSubtotal + deliveryFee)
-                    : `${formatLkr(cartSubtotal)} + delivery`}
+                  {delivery.total}
                 </dd>
               </div>
             </dl>

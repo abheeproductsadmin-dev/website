@@ -35,7 +35,9 @@ export function ProductDetailPage() {
     setActiveImageIdx(0);
     setQuantity(1);
     document.title = `${product.name} – ABHEE PRODUCTS`;
-  }, [product]);
+    // Only reset the selection when navigating to a different product, not on every catalogue refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id]);
 
   if (!loading && !product) {
     return (
