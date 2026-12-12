@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -161,6 +161,22 @@ export function HomePage() {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
   const slide = HERO_SLIDES[slideIdx];
+  const reduceMotion = useReducedMotion();
+  /** Slide text; the first slide can be edited from the admin panel (Store settings → Home page). */
+  const heroCopy = (idx: number): HeroCopyData => {
+    const s = HERO_SLIDES[idx];
+    const custom = idx === 0 ? settings?.heroHeadline?.trim() : '';
+    const [first, ...rest] = custom ? custom.split('.') : [];
+    return {
+      line1: custom ? `${first}.` : s.headlineLine1,
+      line2: custom && custom.includes('.') ? rest.join('.').trim() || s.headlineLine2 : s.headlineLine2,
+      subtitle: (idx === 0 && settings?.heroSubheadline) || s.subtitle,
+      ctaText: s.ctaText,
+      ctaTo: s.ctaTo,
+      secondaryText: s.secondaryText,
+      secondaryTo: s.secondaryTo,
+    };
+  };
   const bestsellers = products.filter((p) => p.isBestseller).slice(0, 4);
   const featured = products.filter((p) => p.isFeatured).slice(0, 4);
   const spotlightProducts = products.filter((p) => p.isFeatured || p.isBestseller).slice(0, 3);
@@ -197,56 +213,39 @@ export function HomePage() {
                   alt="ABHEE PRODUCTS official mark"
                   className="h-20 sm:h-24 w-auto object-contain -my-4 drop-shadow-[0_4px_12px_rgba(24,18,16,0.28)]"
                 />
-                <span className="font-heading text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-[#FFE52A]">
-                  {slide.kicker}
+                <span className="grid font-heading text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-[#FFE52A]">
+                  {HERO_SLIDES.map((s, idx) => (
+                    <span
+                      key={s.id}
+                      aria-hidden={idx !== slideIdx}
+                      className={`[grid-area:1/1] transition-opacity duration-500 ${idx === slideIdx ? 'opacity-100' : 'opacity-0'}`}
+                    >
+                      {s.kicker}
+                    </span>
+                  ))}
                 </span>
               </div>
 
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={slide.id}
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  <h1 className="font-display text-[64px] sm:text-[84px] lg:text-[106px] leading-[0.88] tracking-wide uppercase abhee-hero-shadow">
-                    <span className="block text-white">
-                      {slideIdx === 0 && settings?.heroHeadline
-                        ? settings.heroHeadline.split('.')[0] + '.'
-                        : slide.headlineLine1}
-                    </span>
-                    <span className="block text-[#FFE52A]">
-                      {slideIdx === 0 && settings?.heroHeadline && settings.heroHeadline.includes('.')
-                        ? settings.heroHeadline.split('.').slice(1).join('.').trim() || slide.headlineLine2
-                        : slide.headlineLine2}
-                    </span>
-                  </h1>
-
-                  <p className="mt-5 text-base sm:text-lg text-white/95 max-w-xl leading-relaxed font-medium">
-                    {slideIdx === 0 && settings?.heroSubheadline
-                      ? settings.heroSubheadline
-                      : slide.subtitle}
-                  </p>
-
-                  <div className="mt-8 flex flex-wrap items-center gap-4">
-                    <Link
-                      to={slide.ctaTo}
-                      className="inline-flex items-center gap-2.5 px-7 py-4 rounded-xl bg-[#FFE52A] text-[#181210] font-heading text-sm sm:text-base font-extrabold abhee-btn-shadow hover:bg-white"
-                    >
-                      <span>{slide.ctaText}</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-
-                    <Link
-                      to={slide.secondaryTo}
-                      className="inline-flex items-center gap-2 px-6 py-4 rounded-xl bg-[#181210]/25 backdrop-blur-xs border-2 border-white/80 text-white font-heading text-sm sm:text-base font-bold hover:bg-white hover:text-[#181210] transition-colors"
-                    >
-                      <span>{slide.secondaryText}</span>
-                    </Link>
+              {/*
+                Every slide's copy is laid out invisibly in the same grid cell, so the hero is always as tall
+                as its tallest slide and nothing below it jumps when the slides change.
+              */}
+              <div className="grid">
+                {HERO_SLIDES.map((s, idx) => (
+                  <div key={s.id} className="[grid-area:1/1] invisible" aria-hidden="true" inert>
+                    <HeroCopy copy={heroCopy(idx)} animate={false} sizer />
                   </div>
-                </motion.div>
-              </AnimatePresence>
+                ))}
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={slide.id}
+                    className="[grid-area:1/1]"
+                    exit={{ opacity: 0, y: -14, transition: { duration: 0.28, ease: [0.4, 0, 1, 1] } }}
+                  >
+                    <HeroCopy copy={heroCopy(slideIdx)} animate={!reduceMotion} />
+                  </motion.div>
+                </AnimatePresence>
+              </div>
 
               {/* Slide Controls */}
               <div className="mt-10 flex items-center gap-4">
@@ -259,7 +258,7 @@ export function HomePage() {
                       aria-selected={idx === slideIdx}
                       aria-label={`Show slide ${idx + 1}`}
                       onClick={() => setSlideIdx(idx)}
-                      className={`h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
+                      className={`abhee-tap h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
                         idx === slideIdx ? 'w-9 bg-[#FFE52A]' : 'w-2.5 bg-white/45 hover:bg-white/75'
                       }`}
                     />
@@ -833,5 +832,86 @@ export function HomePage() {
         </div>
       </section>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------------ */
+/* Hero copy: headline and subtitle rise word by word on every slide change   */
+/* ------------------------------------------------------------------------ */
+
+interface HeroCopyData {
+  line1: string;
+  line2: string;
+  subtitle: string;
+  ctaText: string;
+  ctaTo: string;
+  secondaryText: string;
+  secondaryTo: string;
+}
+
+const HERO_EASE = [0.22, 1, 0.36, 1] as const;
+
+function RisingWords({ text, animate, delay, step, className = '' }: { text: string; animate: boolean; delay: number; step: number; className?: string }) {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (!animate) return <span className={className}>{text}</span>;
+  return (
+    <span className={className}>
+      {words.map((w, i) => (
+        <Fragment key={`${w}-${i}`}>
+          <motion.span
+            className="inline-block will-change-transform"
+            initial={{ opacity: 0, y: '0.55em', rotate: 2 }}
+            animate={{ opacity: 1, y: 0, rotate: 0 }}
+            transition={{ duration: 0.55, ease: HERO_EASE, delay: delay + i * step }}
+          >
+            {w}
+          </motion.span>
+          {i < words.length - 1 ? ' ' : null}
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
+function HeroCopy({ copy, animate, sizer = false }: { copy: HeroCopyData; animate: boolean; sizer?: boolean }) {
+  const Heading = sizer ? 'div' : 'h1';
+  const Text = sizer ? 'div' : 'p';
+  const line1Words = copy.line1.split(/\s+/).filter(Boolean).length;
+  const line2Words = copy.line2.split(/\s+/).filter(Boolean).length;
+  const subtitleStart = 0.12 * (line1Words + line2Words) + 0.1;
+  const buttonsDelay = Math.min(subtitleStart + 0.35, 1.4);
+  return (
+    <>
+      <Heading className="font-display text-[64px] sm:text-[84px] lg:text-[106px] leading-[0.88] tracking-wide uppercase abhee-hero-shadow">
+        <RisingWords text={copy.line1} animate={animate} delay={0} step={0.12} className="block text-white" />
+        <RisingWords text={copy.line2} animate={animate} delay={0.12 * line1Words} step={0.12} className="block text-[#FFE52A]" />
+      </Heading>
+
+      <Text className="mt-5 text-base sm:text-lg text-white/95 max-w-xl leading-relaxed font-medium">
+        <RisingWords text={copy.subtitle} animate={animate} delay={subtitleStart} step={0.018} />
+      </Text>
+
+      <motion.div
+        className="mt-8 flex flex-wrap items-center gap-4"
+        initial={animate ? { opacity: 0, y: 14 } : false}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: HERO_EASE, delay: animate ? buttonsDelay : 0 }}
+      >
+        <Link
+          to={copy.ctaTo}
+          className="inline-flex items-center gap-2.5 px-7 py-4 rounded-xl bg-[#FFE52A] text-[#181210] font-heading text-sm sm:text-base font-extrabold abhee-btn-shadow hover:bg-white"
+        >
+          <span>{copy.ctaText}</span>
+          <ArrowRight className="w-4 h-4" />
+        </Link>
+
+        <Link
+          to={copy.secondaryTo}
+          className="inline-flex items-center gap-2 px-6 py-4 rounded-xl bg-[#181210]/25 backdrop-blur-xs border-2 border-white/80 text-white font-heading text-sm sm:text-base font-bold hover:bg-white hover:text-[#181210] transition-colors"
+        >
+          <span>{copy.secondaryText}</span>
+        </Link>
+      </motion.div>
+    </>
   );
 }
